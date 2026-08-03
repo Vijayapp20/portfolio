@@ -1,82 +1,92 @@
 // ==================== CUSTOM CURSOR ANIMATION ====================
 
-// Create cursor elements
-const cursorDot = document.createElement('div');
-const cursorOutline = document.createElement('div');
+// Detect touch/mobile devices - custom cursor should only run on devices
+// that actually have a mouse pointer. Without this check, mobile devices
+// never fire 'mousemove', so the cursor dot/ring stayed stuck at the
+// top-left corner of the screen permanently.
+const isTouchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches
+    || 'ontouchstart' in window
+    || navigator.maxTouchPoints > 0;
 
-cursorDot.classList.add('cursor-dot');
-cursorOutline.classList.add('cursor-outline');
+if (!isTouchDevice) {
+    // Create cursor elements
+    const cursorDot = document.createElement('div');
+    const cursorOutline = document.createElement('div');
 
-document.body.appendChild(cursorDot);
-document.body.appendChild(cursorOutline);
+    cursorDot.classList.add('cursor-dot');
+    cursorOutline.classList.add('cursor-outline');
 
-// Track mouse position
-let mouseX = 0;
-let mouseY = 0;
-let outlineX = 0;
-let outlineY = 0;
+    document.body.appendChild(cursorDot);
+    document.body.appendChild(cursorOutline);
 
-// Update cursor position
-document.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
+    // Track mouse position
+    let mouseX = 0;
+    let mouseY = 0;
+    let outlineX = 0;
+    let outlineY = 0;
 
-    // Move dot immediately
-    cursorDot.style.left = mouseX + 'px';
-    cursorDot.style.top = mouseY + 'px';
+    // Update cursor position
+    document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
 
-    // Smooth outline follow (with delay)
-    setTimeout(() => {
-        outlineX = mouseX;
-        outlineY = mouseY;
-        cursorOutline.style.left = outlineX + 'px';
-        cursorOutline.style.top = outlineY + 'px';
-    }, 50);
-});
+        // Move dot immediately
+        cursorDot.style.left = mouseX + 'px';
+        cursorDot.style.top = mouseY + 'px';
 
-// Hide cursor when leaving window
-document.addEventListener('mouseout', () => {
-    cursorDot.style.opacity = '0';
-    cursorOutline.style.opacity = '0';
-});
-
-// Show cursor when back in window
-document.addEventListener('mouseover', () => {
-    cursorDot.style.opacity = '1';
-    cursorOutline.style.opacity = '1';
-});
-
-// Expand cursor on interactive elements
-const interactiveElements = document.querySelectorAll('a, button, input, textarea, .btn, .nav-link, .skill-badge, .project-card, .link-btn');
-
-interactiveElements.forEach(el => {
-    el.addEventListener('mouseenter', () => {
-        cursorDot.classList.add('cursor-hover');
-        cursorOutline.classList.add('cursor-outline-hover');
+        // Smooth outline follow (with delay)
+        setTimeout(() => {
+            outlineX = mouseX;
+            outlineY = mouseY;
+            cursorOutline.style.left = outlineX + 'px';
+            cursorOutline.style.top = outlineY + 'px';
+        }, 50);
     });
 
-    el.addEventListener('mouseleave', () => {
-        cursorDot.classList.remove('cursor-hover');
-        cursorOutline.classList.remove('cursor-outline-hover');
+    // Hide cursor when leaving window
+    document.addEventListener('mouseout', () => {
+        cursorDot.style.opacity = '0';
+        cursorOutline.style.opacity = '0';
     });
-});
 
-// Hide default cursor
-document.documentElement.style.cursor = 'none';
+    // Show cursor when back in window
+    document.addEventListener('mouseover', () => {
+        cursorDot.style.opacity = '1';
+        cursorOutline.style.opacity = '1';
+    });
 
-// ==================== CURSOR TRAIL PARTICLES ====================
+    // Expand cursor on interactive elements
+    const interactiveElements = document.querySelectorAll('a, button, input, textarea, .btn, .nav-link, .skill-badge, .project-card, .link-btn');
 
-let lastParticleTime = 0;
-const particleDelay = 30; // Milliseconds between particles
+    interactiveElements.forEach(el => {
+        el.addEventListener('mouseenter', () => {
+            cursorDot.classList.add('cursor-hover');
+            cursorOutline.classList.add('cursor-outline-hover');
+        });
 
-document.addEventListener('mousemove', (e) => {
-    const now = Date.now();
-    
-    if (now - lastParticleTime > particleDelay) {
-        createTrailParticle(e.clientX, e.clientY);
-        lastParticleTime = now;
-    }
-});
+        el.addEventListener('mouseleave', () => {
+            cursorDot.classList.remove('cursor-hover');
+            cursorOutline.classList.remove('cursor-outline-hover');
+        });
+    });
+
+    // Hide default cursor
+    document.documentElement.style.cursor = 'none';
+
+    // ==================== CURSOR TRAIL PARTICLES ====================
+
+    let lastParticleTime = 0;
+    const particleDelay = 30; // Milliseconds between particles
+
+    document.addEventListener('mousemove', (e) => {
+        const now = Date.now();
+
+        if (now - lastParticleTime > particleDelay) {
+            createTrailParticle(e.clientX, e.clientY);
+            lastParticleTime = now;
+        }
+    });
+}
 
 const createTrailParticle = (x, y) => {
     const particle = document.createElement('div');
@@ -223,164 +233,6 @@ backToTopBtn.addEventListener('click', () => {
         behavior: 'smooth'
     });
 });
-
-// ==================== FORM VALIDATION & SUBMISSION ====================
-
-const contactForm = document.getElementById('contactForm');
-
-// Validation patterns
-const validators = {
-    name: {
-        regex: /^[a-zA-Z\s]{2,}$/,
-        message: 'Please enter a valid name (letters only, minimum 2 characters)'
-    },
-    email: {
-        regex: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-        message: 'Please enter a valid email address'
-    },
-    subject: {
-        regex: /^.{3,100}$/,
-        message: 'Subject must be between 3 and 100 characters'
-    },
-    message: {
-        regex: /^.{10,1000}$/,
-        message: 'Message must be between 10 and 1000 characters'
-    }
-};
-
-// Validate individual field
-const validateField = (field) => {
-    const value = field.value.trim();
-    const fieldName = field.name;
-    const errorElement = document.getElementById(`${fieldName}Error`);
-
-    if (!value) {
-        errorElement.textContent = `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} is required`;
-        errorElement.classList.add('show');
-        return false;
-    }
-
-    if (validators[fieldName] && !validators[fieldName].regex.test(value)) {
-        errorElement.textContent = validators[fieldName].message;
-        errorElement.classList.add('show');
-        return false;
-    }
-
-    errorElement.classList.remove('show');
-    return true;
-};
-
-// Real-time validation
-contactForm.querySelectorAll('input, textarea').forEach(field => {
-    field.addEventListener('blur', () => validateField(field));
-    field.addEventListener('input', () => {
-        const errorElement = document.getElementById(`${field.name}Error`);
-        if (errorElement.classList.contains('show')) {
-            validateField(field);
-        }
-    });
-});
-
-// Form submission
-contactForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-
-    // Validate all fields
-    const fields = contactForm.querySelectorAll('input, textarea');
-    let isValid = true;
-
-    fields.forEach(field => {
-        if (!validateField(field)) {
-            isValid = false;
-        }
-    });
-
-    if (isValid) {
-        // Show success message (in a real scenario, this would send to backend)
-        showFormFeedback('success', 'Thank you! Your message has been received. I\'ll get back to you soon.');
-        
-        // Reset form
-        contactForm.reset();
-        
-        // Clear error messages
-        document.querySelectorAll('.error-message').forEach(error => {
-            error.classList.remove('show');
-        });
-    }
-});
-
-// Show form feedback
-const showFormFeedback = (type, message) => {
-    // Remove existing feedback
-    const existing = document.querySelector('.form-feedback');
-    if (existing) existing.remove();
-
-    const feedback = document.createElement('div');
-    feedback.className = `form-feedback form-feedback-${type}`;
-    feedback.innerHTML = `
-        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
-        <span>${message}</span>
-    `;
-
-    contactForm.insertBefore(feedback, contactForm.firstChild);
-
-    // Remove after 5 seconds
-    setTimeout(() => {
-        feedback.style.animation = 'fadeOut 0.3s ease forwards';
-        setTimeout(() => feedback.remove(), 300);
-    }, 5000);
-
-    // Add styles for feedback if not already present
-    if (!document.getElementById('formFeedbackStyles')) {
-        const style = document.createElement('style');
-        style.id = 'formFeedbackStyles';
-        style.textContent = `
-            .form-feedback {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                padding: 12px 16px;
-                border-radius: 8px;
-                margin-bottom: 16px;
-                animation: slideDown 0.3s ease;
-                font-weight: 500;
-            }
-
-            .form-feedback-success {
-                background: rgba(16, 185, 129, 0.1);
-                color: #10B981;
-                border: 1px solid rgba(16, 185, 129, 0.2);
-            }
-
-            .form-feedback-error {
-                background: rgba(239, 68, 68, 0.1);
-                color: #EF4444;
-                border: 1px solid rgba(239, 68, 68, 0.2);
-            }
-
-            @keyframes slideDown {
-                from {
-                    opacity: 0;
-                    transform: translateY(-10px);
-                }
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-
-            @keyframes fadeOut {
-                from {
-                    opacity: 1;
-                }
-                to {
-                    opacity: 0;
-                }
-            }
-        `;
-        document.head.appendChild(style);
-    }
-};
 
 // ==================== SMOOTH SCROLL BEHAVIOR ====================
 

@@ -1297,19 +1297,21 @@ section {
     will-change: transform, opacity;
 }
 
-/* Hide default cursor */
-* {
-    cursor: none;
-}
+/* Hide default cursor (mouse/trackpad devices only - not touch/mobile) */
+@media (hover: hover) and (pointer: fine) {
+    * {
+        cursor: none;
+    }
 
-/* Allow native cursor for text selection */
-textarea,
-input[type="text"],
-input[type="email"],
-input[type="number"],
-input[type="search"],
-select {
-    cursor: text !important;
+    /* Allow native cursor for text selection */
+    textarea,
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    input[type="search"],
+    select {
+        cursor: text !important;
+    }
 }
 
 /* ==================== SCROLL REVEAL ==================== */
