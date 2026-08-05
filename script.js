@@ -1,139 +1,207 @@
 // ==================== CUSTOM CURSOR ANIMATION ====================
+// Rewritten to:
+//  - Run entirely on rAF (one ticking loop) instead of setTimeout-per-mousemove,
+//    which used to spawn dozens of uncancelled timers per second and could
+//    resolve out of order, causing the outline ring to stutter/jump.
+//  - Move elements with transform: translate3d(...) instead of left/top, so the
+//    browser can composite them on the GPU instead of triggering layout+paint
+//    on every mousemove (this is what was causing lag on lower-end machines).
+//  - Re-check touch/pointer support so a device that switches input mode
+//    (e.g. a 2-in-1 laptop going tablet mode) doesn't get stuck with the
+//    wrong cursor behavior.
+//  - Use event delegation for hover states instead of binding a listener to
+//    every matched element up front, so it keeps working if new interactive
+//    elements are added to the page later.
 
-// Detect touch/mobile devices - custom cursor should only run on devices
-// that actually have a mouse pointer. Without this check, mobile devices
-// never fire 'mousemove', so the cursor dot/ring stayed stuck at the
-// top-left corner of the screen permanently.
-const isTouchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches
-    || 'ontouchstart' in window
-    || navigator.maxTouchPoints > 0;
+(function initCustomCursor() {
+    const prefersFinePointer = () =>
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-if (!isTouchDevice) {
-    // Create cursor elements
-    const cursorDot = document.createElement('div');
-    const cursorOutline = document.createElement('div');
+    let cursor = null; // holds { dot, outline, destroy } while active
 
-    cursorDot.classList.add('cursor-dot');
-    cursorOutline.classList.add('cursor-outline');
+    function createCursor() {
+        const cursorDot = document.createElement('div');
+        const cursorOutline = document.createElement('div');
 
-    document.body.appendChild(cursorDot);
-    document.body.appendChild(cursorOutline);
+        cursorDot.className = 'cursor-dot';
+        cursorOutline.className = 'cursor-outline';
 
-    // Track mouse position
-    let mouseX = 0;
-    let mouseY = 0;
-    let outlineX = 0;
-    let outlineY = 0;
-
-    // Update cursor position
-    document.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-
-        // Move dot immediately
-        cursorDot.style.left = mouseX + 'px';
-        cursorDot.style.top = mouseY + 'px';
-
-        // Smooth outline follow (with delay)
-        setTimeout(() => {
-            outlineX = mouseX;
-            outlineY = mouseY;
-            cursorOutline.style.left = outlineX + 'px';
-            cursorOutline.style.top = outlineY + 'px';
-        }, 50);
-    });
-
-    // Hide cursor when leaving window
-    document.addEventListener('mouseout', () => {
+        // Keep them invisible until the first real mousemove so they don't
+        // flash at (0,0) in the top-left corner on page load.
         cursorDot.style.opacity = '0';
         cursorOutline.style.opacity = '0';
-    });
 
-    // Show cursor when back in window
-    document.addEventListener('mouseover', () => {
-        cursorDot.style.opacity = '1';
-        cursorOutline.style.opacity = '1';
-    });
+        document.body.appendChild(cursorDot);
+        document.body.appendChild(cursorOutline);
+        document.body.classList.add('custom-cursor-active');
 
-    // Expand cursor on interactive elements
-    const interactiveElements = document.querySelectorAll('a, button, input, textarea, .btn, .nav-link, .skill-badge, .project-card, .link-btn');
+        // Target = raw mouse position, current = eased/lerped position used
+        // for the outline ring so it trails smoothly behind the dot.
+        let targetX = 0;
+        let targetY = 0;
+        let outlineX = 0;
+        let outlineY = 0;
+        let hasMoved = false;
+        let rafId = null;
+        let lastParticleTime = 0;
+        const PARTICLE_DELAY = 30; // ms between trail particles
+        const EASE = 0.2; // outline lerp factor: higher = snappier follow
 
-    interactiveElements.forEach(el => {
-        el.addEventListener('mouseenter', () => {
-            cursorDot.classList.add('cursor-hover');
-            cursorOutline.classList.add('cursor-outline-hover');
-        });
+        function onMouseMove(e) {
+            targetX = e.clientX;
+            targetY = e.clientY;
 
-        el.addEventListener('mouseleave', () => {
-            cursorDot.classList.remove('cursor-hover');
-            cursorOutline.classList.remove('cursor-outline-hover');
-        });
-    });
+            if (!hasMoved) {
+                hasMoved = true;
+                outlineX = targetX;
+                outlineY = targetY;
+                cursorDot.style.opacity = '1';
+                cursorOutline.style.opacity = '1';
+            }
 
-    // Hide default cursor
-    document.documentElement.style.cursor = 'none';
-
-    // ==================== CURSOR TRAIL PARTICLES ====================
-
-    let lastParticleTime = 0;
-    const particleDelay = 30; // Milliseconds between particles
-
-    document.addEventListener('mousemove', (e) => {
-        const now = Date.now();
-
-        if (now - lastParticleTime > particleDelay) {
-            createTrailParticle(e.clientX, e.clientY);
-            lastParticleTime = now;
+            const now = performance.now();
+            if (now - lastParticleTime > PARTICLE_DELAY) {
+                createTrailParticle(targetX, targetY);
+                lastParticleTime = now;
+            }
         }
-    });
-}
 
-const createTrailParticle = (x, y) => {
-    const particle = document.createElement('div');
-    particle.classList.add('cursor-particle');
-    
-    // Random size
-    const size = Math.random() * 4 + 2;
-    particle.style.width = size + 'px';
-    particle.style.height = size + 'px';
-    
-    // Random color from accent colors
-    const colors = ['#6366F1', '#3B82F6', '#818CF8'];
-    const randomColor = colors[Math.floor(Math.random() * colors.length)];
-    particle.style.background = randomColor;
-    
-    // Position
-    particle.style.left = x + 'px';
-    particle.style.top = y + 'px';
-    
-    // Random offset
-    const offsetX = (Math.random() - 0.5) * 20;
-    const offsetY = (Math.random() - 0.5) * 20;
-    
-    document.body.appendChild(particle);
-    
-    // Animate particle
-    let opacity = 1;
-    let offsetXCurrent = 0;
-    let offsetYCurrent = 0;
-    
-    const animateParticle = () => {
-        opacity -= 0.05;
-        offsetXCurrent += offsetX * 0.1;
-        offsetYCurrent += offsetY * 0.1;
-        
-        particle.style.opacity = opacity;
-        particle.style.transform = `translate(${offsetXCurrent}px, ${offsetYCurrent}px)`;
-        
-        if (opacity > 0) {
-            requestAnimationFrame(animateParticle);
-        } else {
-            particle.remove();
+        function onMouseOut(e) {
+            // Only hide when the pointer actually leaves the viewport,
+            // not when it moves between child elements.
+            if (!e.relatedTarget && !e.toElement) {
+                cursorDot.style.opacity = '0';
+                cursorOutline.style.opacity = '0';
+            }
         }
-    };
-    
-    animateParticle();
-};
+
+        function onMouseOver() {
+            if (hasMoved) {
+                cursorDot.style.opacity = '1';
+                cursorOutline.style.opacity = '1';
+            }
+        }
+
+        // Event delegation: one pair of listeners handles hover state for
+        // every current AND future interactive element, using the capture
+        // phase since mouseenter/mouseleave don't bubble.
+        const HOVER_SELECTOR = 'a, button, input, textarea, select, .btn, .nav-link, .skill-badge, .project-card, .link-btn';
+
+        function onPointerOver(e) {
+            if (e.target.closest && e.target.closest(HOVER_SELECTOR)) {
+                cursorDot.classList.add('cursor-hover');
+                cursorOutline.classList.add('cursor-outline-hover');
+            }
+        }
+
+        function onPointerOut(e) {
+            const leavingTarget = e.target.closest && e.target.closest(HOVER_SELECTOR);
+            const enteringTarget = e.relatedTarget && e.relatedTarget.closest
+                ? e.relatedTarget.closest(HOVER_SELECTOR)
+                : null;
+            if (leavingTarget && leavingTarget !== enteringTarget) {
+                cursorDot.classList.remove('cursor-hover');
+                cursorOutline.classList.remove('cursor-outline-hover');
+            }
+        }
+
+        // Single rAF loop drives the outline's eased follow + GPU-accelerated
+        // positioning for both elements, instead of a setTimeout per event.
+        function tick() {
+            cursorDot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+
+            outlineX += (targetX - outlineX) * EASE;
+            outlineY += (targetY - outlineY) * EASE;
+            cursorOutline.style.transform = `translate3d(${outlineX}px, ${outlineY}px, 0) translate(-50%, -50%)`;
+
+            rafId = requestAnimationFrame(tick);
+        }
+
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseout', onMouseOut);
+        document.addEventListener('mouseover', onMouseOver);
+        document.addEventListener('mouseover', onPointerOver);
+        document.addEventListener('mouseout', onPointerOut);
+        rafId = requestAnimationFrame(tick);
+
+        return {
+            destroy() {
+                cancelAnimationFrame(rafId);
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseout', onMouseOut);
+                document.removeEventListener('mouseover', onMouseOver);
+                document.removeEventListener('mouseover', onPointerOver);
+                document.removeEventListener('mouseout', onPointerOut);
+                cursorDot.remove();
+                cursorOutline.remove();
+                document.body.classList.remove('custom-cursor-active');
+            }
+        };
+    }
+
+    function createTrailParticle(x, y) {
+        const particle = document.createElement('div');
+        particle.classList.add('cursor-particle');
+
+        const size = Math.random() * 4 + 2;
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+
+        const colors = ['#6366F1', '#3B82F6', '#818CF8'];
+        particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+
+        const offsetX = (Math.random() - 0.5) * 20;
+        const offsetY = (Math.random() - 0.5) * 20;
+
+        document.body.appendChild(particle);
+
+        let opacity = 1;
+        let offsetXCurrent = 0;
+        let offsetYCurrent = 0;
+
+        const animateParticle = () => {
+            opacity -= 0.05;
+            offsetXCurrent += offsetX * 0.1;
+            offsetYCurrent += offsetY * 0.1;
+
+            particle.style.opacity = opacity;
+            particle.style.transform =
+                `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) translate(${offsetXCurrent}px, ${offsetYCurrent}px)`;
+
+            if (opacity > 0) {
+                requestAnimationFrame(animateParticle);
+            } else {
+                particle.remove();
+            }
+        };
+
+        animateParticle();
+    }
+
+    function syncCursorToInputMode() {
+        const shouldRun = prefersFinePointer();
+
+        if (shouldRun && !cursor) {
+            cursor = createCursor();
+        } else if (!shouldRun && cursor) {
+            cursor.destroy();
+            cursor = null;
+        }
+    }
+
+    syncCursorToInputMode();
+
+    // React if the input mode changes at runtime (2-in-1 devices, an
+    // external mouse being plugged into a tablet, etc.) instead of only
+    // checking once on page load.
+    const pointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (pointerQuery.addEventListener) {
+        pointerQuery.addEventListener('change', syncCursorToInputMode);
+    } else if (pointerQuery.addListener) {
+        // Safari < 14 fallback
+        pointerQuery.addListener(syncCursorToInputMode);
+    }
+})();
 
 // ==================== MOBILE NAVIGATION ====================
 
