@@ -106,9 +106,9 @@
                         that users love.
                     </p>
                     <p>
-                        Beyond production work, I'm passionate about side projects that push boundaries. My <strong>Birthday Card Maker</strong> 
-                        showcases my ability to integrate cutting-edge AI APIs (Claude), implement secure payment processing (Razorpay), 
-                        and design B2B-ready solutions—all while maintaining clean code and scalable architecture.
+                        Beyond production work, I'm passionate about side projects that push boundaries. My <strong>Celebration Wishes</strong> 
+                        platform showcases my ability to integrate AI APIs, build engaging animated UI (three.js, framer-motion), 
+                        and design multi-occasion, occasion-aware experiences—all while maintaining clean code and scalable architecture.
                     </p>
                     <p>
                         I thrive in Agile environments, collaborate effectively across teams, and have a proven track record 
@@ -281,35 +281,37 @@
                 <!-- Project Card -->
                 <div class="project-card">
                     <div class="project-header">
-                        <h3 class="project-title">Birthday Card Maker</h3>
+                        <h3 class="project-title">Celebration Wishes</h3>
                         <div class="project-badges">
                             <span class="project-badge">Full Stack</span>
                             <span class="project-badge">Live</span>
                         </div>
                     </div>
                     <p class="project-description">
-                        A production-grade full-stack web application enabling users to create personalised birthday cards with AI-generated messages, 
-                        photo uploads with smart face cropping, and shareable links—deployable for both personal and B2B use cases.
+                        A production-grade full-stack web application for creating personalised celebration cards across multiple occasions
+                        (birthdays, anniversaries, graduations, new jobs, new homes, baby showers, engagements) — with AI-generated messages,
+                        smart photo face-cropping with manual adjustment, two distinct animated card templates, and shareable links.
                     </p>
                     <div class="project-highlights">
                         <h4 class="highlights-title">Key Features:</h4>
                         <ul class="highlights-list">
                             <li>Spring Boot backend with RESTful APIs for card creation and session management</li>
-                            <li>Claude AI integration (Anthropic API) for dynamic birthday message generation</li>
-                            <li>React.js frontend with real-time card preview and animated rendering</li>
-                            <li>Smart face crop functionality using advanced image processing</li>
+                            <li>AI-generated occasion-aware messages via Groq (Llama 3.1)</li>
+                            <li>Two animated templates: a slideshow card with a live vanta.js/three.js 3D background, and a handwritten-letter card with spring-physics envelope animation (framer-motion)</li>
+                            <li>Smart face-crop on upload (face-api.js) with a manual drag-and-zoom adjustment fallback (react-easy-crop)</li>
+                            <li>Occasion-aware theming — background colors, particle effects, and copy adapt per occasion</li>
                             <li>Shareable card links with unique tokens (no login required)</li>
-                            <li>Freemium monetisation model with Razorpay payment integration</li>
-                            <li>B2B expansion with white-label licensing for corporate clients</li>
+                            <li>Cloudinary-backed photo storage, code-split bundle for fast initial load</li>
                         </ul>
                     </div>
                     <div class="tech-stack">
                         <span class="tech-tag">Java 17</span>
                         <span class="tech-tag">Spring Boot</span>
                         <span class="tech-tag">React.js</span>
-                        <span class="tech-tag">PostgreSQL</span>
-                        <span class="tech-tag">Claude AI API</span>
-                        <span class="tech-tag">Razorpay</span>
+                        <span class="tech-tag">MySQL</span>
+                        <span class="tech-tag">Groq AI</span>
+                        <span class="tech-tag">Cloudinary</span>
+                        <span class="tech-tag">three.js</span>
                         <span class="tech-tag">Vercel</span>
                     </div>
                     <div class="project-links">
