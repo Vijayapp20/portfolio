@@ -449,6 +449,25 @@ if (!document.getElementById('toastStyles')) {
     document.head.appendChild(style);
 }
 
+// ==================== RESUME DOWNLOAD FEEDBACK ====================
+
+document.querySelectorAll('a[download]').forEach(link => {
+    link.addEventListener('click', () => {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = 'Resume download started!';
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 10);
+
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    });
+});
+
 // ==================== INITIALIZATION ====================
 
 console.log('Portfolio loaded successfully! 🚀');
